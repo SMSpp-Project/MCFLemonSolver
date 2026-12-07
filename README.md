@@ -129,7 +129,10 @@ SMS++ lists. What follows is about building it yourself.
   fork of the [LEMON graph library](https://lemon.cs.elte.hu/trac/lemon), as a
   package (`ablemon` in conda-forge, vcpkg, Conan and the Homebrew tap
   `dmeoli/ablemon`) or built from its sources; LEMON itself is not enough,
-  and the build says so.
+  and the build says so. `tools/install_ablemon.sh` builds its latest
+  release under `$HOME/abLEMON` or the `--prefix` given on Linux, and takes
+  it from the Homebrew tap on macOS (on Windows it comes from vcpkg); the
+  installation scripts of the umbrella call it.
 
 ### Build and install with CMake
 

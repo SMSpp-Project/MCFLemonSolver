@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `tools/install_ablemon.sh`, which builds the latest release of abLEMON
+  under `$HOME/abLEMON` by default on Linux and takes it from its Homebrew
+  tap on macOS, in place of the code of `INSTALL.sh` of the umbrella, which
+  calls it: the same options of CMake, with the contract of the installers
+  of the modules of SMS++ (`--prefix`, `--version`, `--jobs`, `--system`,
+  `--env-file`, the set-aside of a new clone whose build fails, exit 3 out
+  of Linux and macOS); `tools/install_ablemon.ps1` exits with 3, since on
+  Windows abLEMON comes from vcpkg
+
 ### Changed
 
 - the makefiles give the shared library of the module by default, a DLL on
