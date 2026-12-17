@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   module of LEMON looks for the libraries of conda and vcpkg, and for the
   debug ones, on every system
 
+- the Doxygen of `MCFLemonSolver` gives the values of `kPivot` of
+  `NetworkSimplex` and of `kMethod` of `CycleCanceling`, and the source of
+  LEMON, of each of its four algorithms and of the two methods of `kKBest`
+
 ### Fixed
 
 - the makefile gives the module interface of LEMON its include options as
