@@ -4,10 +4,10 @@
 #                                                                             #
 #    MCFLemonSolver uses the solvers of LEMON as they are maintained in       #
 #    abLEMON, the fork of LEMON [see the README]. This script builds abLEMON  #
-#    from its latest release, i.e., the latest tag of its repository, as a    #
-#    shared library and without its tests, demos, tools and documentation,    #
-#    under a prefix ($HOME/abLEMON by default) and with no root; it is        #
-#    idempotent, building again only when the release has changed:            #
+#    at its release 1.9.0 (--version another one), as a shared library and    #
+#    without its tests, demos, tools and documentation, under a prefix        #
+#    ($HOME/abLEMON by default) and with no root; it is idempotent, building  #
+#    again only when the release has changed:                                 #
 #                                                                             #
 #        ./install_ablemon.sh [--prefix=<dir>] [--version=<ver>] [--jobs=<n>] #
 #                             [--system] [--env-file=<file>]                  #
@@ -15,11 +15,12 @@
 #    It needs git, CMake and a C++ compiler. With --system (when run as root  #
 #    on Linux) it registers the library with ldconfig. On macOS it installs   #
 #    or upgrades abLEMON from its Homebrew tap (dmeoli/ablemon), and --prefix #
-#    is not used. It accepts the arguments common to the installers of the    #
-#    modules of SMS++ (also --version and --backend, which it does not use),  #
-#    exits with 0 when abLEMON is there, 1 on failure, 2 on a wrong argument, #
-#    and 3 out of Linux and macOS, and writes the prefix (LEMON_ROOT), on     #
-#    Linux with the directory of its library (LIBDIR), into the --env-file.   #
+#    and --version are not used. It accepts the arguments common to the       #
+#    installers of the modules of SMS++ (also --backend, which it does not    #
+#    use), exits with 0 when abLEMON is there, 1 on failure, 2 on a wrong     #
+#    argument, and 3 out of Linux and macOS, and writes the prefix            #
+#    (LEMON_ROOT), on Linux with the directory of its library (LIBDIR), into  #
+#    the --env-file.                                                          #
 #                                                                             #
 #                                Donato Meoli                                 #
 #                         Dipartimento di Informatica                         #
@@ -30,7 +31,7 @@ set -Eeuo pipefail
 # ----- BEGIN smspp installer helpers --------------------------------------- #
 # The same in every tools/install_*.sh of the modules of SMS++, as the CI of  #
 # the umbrella checks: the version marker, the set-aside of an installation   #
-# replaced, and the clone that follows a repository.                          #
+# replaced, and the clone at a pinned reference.                              #
 # --------------------------------------------------------------------------- #
 
 # the installation that an error puts back [see set_aside], and the one that
@@ -93,12 +94,11 @@ mark_version() {
   SMSPP_NEW=""
 }
 
-# Clone the repository $1 into $2, or bring the clone up to date, and say
-# whether there is something new to build (0) or not (1): with a pattern $3
-# (an extended regular expression) the clone goes to the latest tag that
-# matches it, otherwise it follows its branch
-git_latest() {
-  local url=$1 dir=$2 pattern=${3:-} fresh=0 before after tag
+# Clone the repository $1 into $2, or bring the clone to the reference $3 (a
+# tag or a commit, the pin of the installer, which --version overrides),
+# and say whether there is something new to build (0) or not (1)
+git_at() {
+  local url=$1 dir=$2 ref=$3 fresh=0 before after
   read_only "$dir" && return 1
   if [ ! -d "$dir/.git" ]; then
     SMSPP_NEW=$dir
@@ -106,13 +106,11 @@ git_latest() {
     fresh=1
   fi
   before=$(git -C "$dir" rev-parse HEAD)
-  if [ -n "$pattern" ]; then
+  if ! git -C "$dir" rev-parse -q --verify "${ref}^{commit}" > /dev/null
+  then
     git -C "$dir" fetch -q --tags --force origin
-    tag=$(git -C "$dir" tag --sort=-v:refname | grep -E "$pattern" | head -1)
-    [ -n "$tag" ] && git -C "$dir" checkout -q "$tag"
-  elif [ "$fresh" -eq 0 ]; then
-    git -C "$dir" pull -q --ff-only
   fi
+  git -C "$dir" checkout -q --detach "${ref}^{commit}"
   git -C "$dir" submodule update -q --init --recursive
   after=$(git -C "$dir" rev-parse HEAD)
   SMSPP_NEW=""
@@ -158,13 +156,13 @@ if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ]; then
   exit 3
 fi
 
-# git_latest, with a new clone left as what an error removes [see
+# git_at, with a new clone left as what an error removes [see
 # smspp_restore] until this run ends, so that a build of it that fails is
 # made again by the next run
 follow() {
   local keep=$SMSPP_NEW fresh=0 rc=0
   [ -d "$2/.git" ] || fresh=1
-  git_latest "$@" || rc=$?
+  git_at "$@" || rc=$?
   SMSPP_NEW=$keep
   if [ "$fresh" -eq 1 ]; then
     SMSPP_NEW=$2
@@ -180,11 +178,14 @@ if [ "$os" = "Darwin" ]; then
   exit 0
 fi
 
+# the latest release, which the recipes and the vcpkg registry of SMS++ pin
+# as well [see packaging/third_party.py of the umbrella, whose bump moves
+# them all]
+version=${version:-1.9.0}
 prefix=${prefix:-$HOME/abLEMON}
 prefix=${prefix%/}
 mkdir -p "$(dirname "$prefix")"
-if follow https://github.com/dmeoli/abLEMON.git "$prefix" \
-          '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if follow https://github.com/dmeoli/abLEMON.git "$prefix" "$version"; then
   cd "$prefix"
   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
         -DCMAKE_INSTALL_PREFIX="$prefix" -DLEMON_BUILD_TESTS=NO \
@@ -196,7 +197,7 @@ if follow https://github.com/dmeoli/abLEMON.git "$prefix" \
     ldconfig
   fi
 else
-  echo "abLEMON already up to date."
+  echo "abLEMON already at ${version}."
 fi
 env_out LEMON_ROOT "$prefix"
 env_out LIBDIR "${prefix}/lib"
