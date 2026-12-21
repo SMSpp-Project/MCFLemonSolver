@@ -130,7 +130,7 @@ SMS++ lists. What follows is about building it yourself.
   the Homebrew tap `dmeoli/ablemon`, from the vcpkg registry of the umbrella
   (port `ablemon`) or built from its sources (the recipes of conda-forge and
   vcpkg are in review); LEMON itself is not enough, and the build says so.
-  `tools/install_ablemon.sh` builds its release 1.10.0 (or the one of
+  `tools/install_ablemon.sh` builds its latest release (or the one of
   `--version`) under `$HOME/abLEMON` or the `--prefix` given on Linux, and
   takes it from the Homebrew tap on macOS (on Windows it comes from vcpkg); the
   installation scripts of the umbrella call it.

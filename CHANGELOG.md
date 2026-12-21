@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `tools/install_ablemon.sh` takes the latest release of abLEMON at run time,
+  and the fallback of its record of `deps.tsv` of the umbrella when the
+  latest cannot be read, in place of the version written in it
+
 - the makefiles give the shared library of the module by default, a DLL on
   Windows, as CMake does, and its objects with `SMSppSTATIC` [see
   `lib/makefile-shared` of SMS++]
