@@ -4,7 +4,7 @@
 #                                                                             #
 #    MCFLemonSolver uses the solvers of LEMON as they are maintained in       #
 #    abLEMON, the fork of LEMON [see the README]. This script builds abLEMON  #
-#    at its release 1.9.0 (--version another one), as a shared library and    #
+#    at its release 1.10.0 (--version another one), as a shared library and   #
 #    without its tests, demos, tools and documentation, under a prefix        #
 #    ($HOME/abLEMON by default) and with no root; it is idempotent, building  #
 #    again only when the release has changed:                                 #
@@ -181,7 +181,7 @@ fi
 # the latest release, which the recipes and the vcpkg registry of SMS++ pin
 # as well [see packaging/third_party.py of the umbrella, whose bump moves
 # them all]
-version=${version:-1.9.0}
+version=${version:-1.10.0}
 prefix=${prefix:-$HOME/abLEMON}
 prefix=${prefix%/}
 mkdir -p "$(dirname "$prefix")"

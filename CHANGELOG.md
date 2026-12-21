@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `tools/install_ablemon.sh`, which builds abLEMON 1.9.0, its latest release
+- `tools/install_ablemon.sh`, which builds abLEMON 1.10.0, its latest release
   (`--version` another one), under `$HOME/abLEMON` by default on Linux and
   takes it from its Homebrew tap on macOS, in place of the code of
   `INSTALL.sh` of the umbrella, which calls it: the same options of CMake,
