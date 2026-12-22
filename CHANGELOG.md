@@ -47,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `MCFLemonSolver` and the four classes of its algorithms keep in view all
+  the `set_par()` and `get_*_par()` of their base, by index and by name,
+  which those they redefine hid when the class is the static type of the
+  call (e.g., `set_par( "intMaxIter" , 5 )` did not compile)
+
 - the makefile gives the module interface of LEMON its include options as
   they are, where it filtered them and lost the directory that follows
   `-isystem` as a word of its own [see `extlib/makefile-sysinc`].

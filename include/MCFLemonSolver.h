@@ -1196,6 +1196,9 @@ class MCFLemonSolver : public CDASolver
  /// set the string parameter @param par to @param value
 
  using CDASolver::set_par;
+ using CDASolver::get_int_par;
+ using CDASolver::get_dbl_par;
+ using CDASolver::get_str_par;
 
  void set_par( idx_type par , std::string && value ) override {
   if( par == strDMXFile )
@@ -1664,6 +1667,9 @@ class MCFLemonSolverNetworkSimplex : public
 
 /*------------------- METHODS FOR HANDLING THE PARAMETERS ------------------*/
 
+ using MCFLemonSolver< NetworkSimplex , GR , V , C >::set_par;
+ using MCFLemonSolver< NetworkSimplex , GR , V , C >::get_int_par;
+
  /// set the int parameter  @param par with @param value
 
  void set_par( idx_type par , int value ) override {
@@ -1878,6 +1884,9 @@ class MCFLemonSolverCycleCanceling : public
 
 /*------------------- METHODS FOR HANDLING THE PARAMETERS ------------------*/
 
+ using MCFLemonSolver< CycleCanceling , GR , V , C >::set_par;
+ using MCFLemonSolver< CycleCanceling , GR , V , C >::get_int_par;
+
  void set_par( idx_type par , int value ) override {
   if( par == kMethod ) {
    if( ( value < 0 ) || ( value > 2 ) )
@@ -2082,6 +2091,9 @@ template< typename GR , typename V , typename C >
   }
 
 /*------------------- METHODS FOR HANDLING THE PARAMETERS ------------------*/
+
+ using MCFLemonSolver< SMSppCapacityScaling , GR , V , C >::set_par;
+ using MCFLemonSolver< SMSppCapacityScaling , GR , V , C >::get_int_par;
 
  void set_par( idx_type par , int value ) override {
   if( par == kFactor ) {
@@ -2294,6 +2306,9 @@ class MCFLemonSolverCostScaling : public
   }
 
 /*------------------- METHODS FOR HANDLING THE PARAMETERS ------------------*/
+
+ using MCFLemonSolver< SMSppCostScaling , GR , V , C >::set_par;
+ using MCFLemonSolver< SMSppCostScaling , GR , V , C >::get_int_par;
 
  void set_par( idx_type par , int value ) override {
   if( par == kMethod ) {
