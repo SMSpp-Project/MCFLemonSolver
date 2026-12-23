@@ -133,7 +133,8 @@ SMS++ lists. What follows is about building it yourself.
   `tools/install_ablemon.sh` builds its latest release (or the one of
   `--version`) under `$HOME/abLEMON` or the `--prefix` given on Linux, and
   takes it from the Homebrew tap on macOS (on Windows it comes from vcpkg); the
-  installation scripts of the umbrella call it.
+  installation scripts of the umbrella call it, with `--toolchain`, a record
+  of `toolchains.tsv` of the umbrella, whose compiler builds abLEMON.
 
 ### Build and install with CMake
 

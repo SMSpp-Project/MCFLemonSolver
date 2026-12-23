@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `tools/install_ablemon.sh` and `.ps1` take `--toolchain`
+  (`-Toolchain`), the toolchain of `toolchains.tsv` of the umbrella that
+  `INSTALL.sh` and `INSTALL.ps1` give them (by default the one of the
+  system): abLEMON is built with its compiler, and on macOS installed from
+  its tap by the record `ablemon-tap` of `packages.tsv` of the umbrella, in
+  place of the calls to Homebrew of the script; `.ps1` refuses an argument
+  that is none of its parameters, which it took by position
+
 - `tools/install_ablemon.sh` takes the latest release of abLEMON at run time,
   and the fallback of its record of `deps.tsv` of the umbrella when the
   latest cannot be read, in place of the version written in it
