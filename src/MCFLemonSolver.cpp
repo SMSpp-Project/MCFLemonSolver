@@ -470,15 +470,15 @@ void MCFLemonSolver< Algo , GR , V , C >::set_Block( Block * block )
   throw( std::invalid_argument(
                  "MCFLemonSolver::set_Block: block must be a MCFBlock" ) );
 
- bool owned = MCFB->is_owned_by( f_id );
- if( ( ! owned ) && ( ! MCFB->read_lock() ) )
+ // the read_lock is given back also if filling up the graph throws
+ BlockLock lck( MCFB , f_id , true );
+ if( ! lck )
   throw( std::logic_error( "MCFLemonSolver::set_Block: cannot acquire "
 			   "read_lock on MCFBlock" ) );
 
  guts_of_set_Block( MCFB );  // fill up the graph and f_algo
 
- if( ! owned )
-  MCFB->read_unlock();
+ lck.unlock();
 
  } // end( MCFLemonSolver< Algo , GR , V , C >set_Block )
 
@@ -502,33 +502,41 @@ int MCFLemonSolver< Algo , GR , V , C >::compute( bool changedvars )
   return( kBlockLocked ); // return error
   }
 
- bool owned = f_Block->is_owned_by( f_id ); // check if already locked
- if( ( ! owned ) && ( ! f_Block->read_lock() ) ) { // if not, try to read_lock
+ BlockLock lck( f_Block , f_id , true ); // read_lock it, if not owned
+ if( ! lck ) {
   unlock();
   return( kBlockLocked ); // return error on failure
   }
 
- // the extreme flows of the last run are no longer those of the problem
- forget_flows();
+ // the read_lock and the self-lock are given back, in this order, also if
+ // an exception comes first
+ try {
+  // the extreme flows of the last run are no longer those of the problem
+  forget_flows();
 
- // while [read_]locked, process any outstanding Modification
- process_outstanding_Modification();
+  // while [read_]locked, process any outstanding Modification
+  process_outstanding_Modification();
 
- if( ! f_dmx_file.empty() ) {  // if so required
-  // output the current instance (after the changes) to a DMX file: the
-  // MCFBlock writes it, in the complete DIMACS format and with the closed
-  // and the deleted arcs where they are, i.e., the data the graph has
-  std::ofstream ProbFile( f_dmx_file ,
-                          std::ios_base::out | std::ios_base::trunc );
-  if( ! ProbFile.is_open() )
-   throw( std::logic_error( "MCFLemonSolver::compute: cannot open DMX file "
-			    + f_dmx_file ) );
-  f_Block->print( ProbFile , 'C' );
-  ProbFile.close();
+  if( ! f_dmx_file.empty() ) {  // if so required
+   // output the current instance (after the changes) to a DMX file: the
+   // MCFBlock writes it, in the complete DIMACS format and with the closed
+   // and the deleted arcs where they are, i.e., the data the graph has
+   std::ofstream ProbFile( f_dmx_file ,
+                           std::ios_base::out | std::ios_base::trunc );
+   if( ! ProbFile.is_open() )
+    throw( std::logic_error( "MCFLemonSolver::compute: cannot open DMX "
+			     "file " + f_dmx_file ) );
+   f_Block->print( ProbFile , 'C' );
+   ProbFile.close();
+   }
+  }
+ catch( ... ) {
+  lck.unlock();
+  unlock();
+  throw;
   }
 
- if( ! owned ) // if the [MCF]Block was actually read_locked
-  f_Block->read_unlock(); // read_unlock it
+ lck.unlock(); // read_unlock the [MCF]Block, if it was actually locked
 
  // if arcs were added\removed then f_algo must be reset() 
  if( ( n_arcs_added > 0 ) || ( n_arcs_deleted > 0 ) ) {

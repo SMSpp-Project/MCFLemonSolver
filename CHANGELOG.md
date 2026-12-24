@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `MCFLemonSolver::compute()` gives the read-lock of the `MCFBlock` and
+  its own lock back also when processing the `Modification` or writing the
+  DMX file throws, and `set_Block()` the read-lock also when filling up the
+  graph throws (by the `BlockLock` of SMS++)
+
 - `MCFLemonSolver` and the four classes of its algorithms keep in view all
   the `set_par()` and `get_*_par()` of their base, by index and by name,
   which those they redefine hid when the class is the static type of the
