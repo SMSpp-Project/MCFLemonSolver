@@ -132,7 +132,8 @@ SMS++ lists. What follows is about building it yourself.
   vcpkg are in review); LEMON itself is not enough, and the build says so.
   `tools/install_ablemon.sh` builds its latest release (or the one of
   `--version`) under `$HOME/abLEMON` or the `--prefix` given on Linux, and
-  takes it from the Homebrew tap on macOS (on Windows it comes from vcpkg); the
+  takes it from the Homebrew tap on macOS (on Windows it comes from vcpkg, and
+  in a shell of MSYS2 it is built as on Linux, since SMS++ 0.9.0); the
   installation scripts of the umbrella call it, with `--toolchain`, a record
   of `toolchains.tsv` of the umbrella, whose compiler builds abLEMON.
 

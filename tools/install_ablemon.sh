@@ -20,9 +20,10 @@
 #    the umbrella), and --prefix and --version are not used. It accepts the   #
 #    arguments common to the installers of the modules of SMS++ (also         #
 #    --backend, which it does not use), exits with 0 when abLEMON is there, 1 #
-#    on failure, 2 on a wrong argument, and 3 out of Linux and macOS, and     #
-#    writes the prefix (LEMON_ROOT), on Linux with the directory of its       #
-#    library (LIBDIR), into the --env-file.                                   #
+#    on failure, 2 on a wrong argument, and 3 out of Linux, macOS and MSYS2   #
+#    (where it builds as on Linux, with the compilers of the environment),    #
+#    and writes the prefix (LEMON_ROOT), on Linux and in MSYS2 with the       #
+#    directory of its library (LIBDIR), into the --env-file.                  #
 #                                                                             #
 #                                Donato Meoli                                 #
 #                         Dipartimento di Informatica                         #
@@ -170,17 +171,57 @@ tc_init() {
 
 # Install by the manager of the toolchain the packages of the dependencies
 # $@ of packages.tsv [see pkg_install]: those of the system only with
-# --system, those of Homebrew always
+# --system, those of Homebrew and of MSYS2 always
 sys_install() {
   case "$manager" in
     "") ;;
-    brew) pkg_install brew "$@" ;;
+    brew | msys2) pkg_install "$manager" "$@" ;;
     *)
       if [ "$system" -eq 1 ]; then
         pkg_install "$manager" "$@"
       fi
       ;;
   esac
+}
+
+# In MSYS2, run the installer $1 in PowerShell of the module $2 (e.g.,
+# install_milp_backends.ps1 of MILPSolver) in place of this one, for what
+# has a build of Windows only and needs no compiler (e.g., an MSI), and exit
+# with its code: the one next to this installer, or that of
+# $SMSPP_INSTALLERS_REF (develop by default) of the repository of the
+# module, with the common arguments, the paths and the tables in the form of
+# Windows, and the paths it writes into the env-file in the mixed one
+run_ps1() {
+  local script=$1 module=$2 here ps1 ps url env="" rc=0 k v args=()
+  here=$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" 2> /dev/null && pwd)
+  ps1="${here}/${script}"
+  if [ ! -f "$ps1" ]; then
+    url="https://gitlab.com/smspp/$(echo "$module" | tr '[:upper:]' \
+           '[:lower:]')/-/raw/${SMSPP_INSTALLERS_REF:-develop}/tools"
+    ps1="$(mktemp -d)/${script}"
+    curl -fsSL -o "$ps1" "${url}/${script}"
+  fi
+  ps=$(command -v pwsh.exe || command -v powershell.exe)
+  [ -z "$prefix" ] || args+=( -Prefix "$(cygpath -w "$prefix")" )
+  [ -z "$version" ] || args+=( -Version "$version" )
+  [ -z "$backend" ] || args+=( -Backend "$backend" )
+  if [ -n "$env_file" ]; then
+    env=$(mktemp)
+    args+=( -EnvFile "$(cygpath -w "$env")" )
+  fi
+  SMSPP_DEPS=$(cygpath -w "${SMSPP_DEPS:-/}") \
+  SMSPP_TOOLCHAINS=$(cygpath -w "${SMSPP_TOOLCHAINS:-/}") \
+  SMSPP_PACKAGES=$(cygpath -w "${SMSPP_PACKAGES:-/}") \
+    "$ps" -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ps1")" \
+          -Toolchain "$toolchain" -Jobs "$jobs" "${args[@]}" || rc=$?
+  if [ -n "$env" ]; then
+    while IFS='=' read -r k v; do
+      v=${v%$'\r'}
+      env_out "$k" "$(cygpath -m "$v")"
+    done < "$env"
+    rm -f "$env"
+  fi
+  exit "$rc"
 }
 # ----- END smspp installer helpers ----------------------------------------- #
 
@@ -483,7 +524,8 @@ pkg_name() {
 # The packages that the manager $1 installs for the dependencies $2, $3,
 # ..., one per line: those that an installer installs, and those that the
 # manager does not have, are left out, and on msys2 each has the prefix of
-# the environment
+# the environment, but a package msys:<name> of the environment MSYS (e.g.,
+# make), which is <name>
 pkg_list() {
   local m=$1 d p
   shift
@@ -494,7 +536,10 @@ pkg_list() {
     esac
     for p in ${p//,/ }; do
       if [ "$m" = msys2 ]; then
-        p="${MINGW_PACKAGE_PREFIX:-}-${p}"
+        case "$p" in
+          msys:*) p=${p#msys:} ;;
+          *) p="${MINGW_PACKAGE_PREFIX:-}-${p}" ;;
+        esac
       fi
       echo "$p"
     done
@@ -545,6 +590,17 @@ pkg_install() {
   esac
 }
 
+# The path $1 as the programs of the toolchain take it: on MSYS2, whose
+# compilers and CMake are programs of Windows, in the mixed form of cygpath
+# (e.g., C:/msys64/opt), which its shell takes too, elsewhere as it is
+tc_path() {
+  if [ -n "$1" ] && command -v cygpath > /dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    echo "$1"
+  fi
+}
+
 # The arguments of CMake, one per line, that make it build with the
 # toolchain $1: its generator and its compilers [see toolchains.tsv]
 tc_cmake_args() {
@@ -569,7 +625,10 @@ if [ "${#rest[@]}" -gt 0 ]; then
   exit 2
 fi
 os=$(uname)
-if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ]; then
+case "$os" in
+  MINGW* | MSYS*) os=MSYS2 ;;
+esac
+if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ] && [ "$os" != "MSYS2" ]; then
   echo "abLEMON is not installed on ${os}." >&2
   exit 3
 fi
@@ -600,7 +659,7 @@ fi
 # umbrella, at which the recipes and the vcpkg registry of SMS++ pin it
 version=${version:-$(dep_version ablemon)}
 prefix=${prefix:-$HOME/abLEMON}
-prefix=${prefix%/}
+prefix=$(tc_path "${prefix%/}")
 mkdir -p "$(dirname "$prefix")"
 if follow https://github.com/dmeoli/abLEMON.git "$prefix" "$version"; then
   cd "$prefix"

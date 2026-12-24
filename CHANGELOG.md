@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `tools/install_ablemon.sh` builds abLEMON in a shell of MSYS2 too (the
+  toolchains `ucrt64` and `clang64` of the umbrella), with the compilers of
+  the environment, as on Linux, in place of exiting with 3
+
 - `tools/install_ablemon.sh` and `.ps1` take `--toolchain`
   (`-Toolchain`), the toolchain of `toolchains.tsv` of the umbrella that
   `INSTALL.sh` and `INSTALL.ps1` give them (by default the one of the
