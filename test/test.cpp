@@ -21,7 +21,9 @@
  * method of CostScaling, deficits that sum to zero only up to rounding and
  * deficits that do not,
  * the parameters looked up by their name, the invalid values of the
- * parameters of the algorithms, the DMX file of the instance, and the
+ * parameters of the algorithms, the DMX file of the instance (and one that
+ * cannot be opened, whose compute() throws and leaves the MCFBlock and the
+ * Solver unlocked), and the
  * extreme flows and the optimal potentials given one after the other by
  * new_var_solution() and new_dual_solution().
  *
@@ -46,6 +48,8 @@
 #include <fstream>
 
 #include <iostream>
+
+#include <thread>
 
 /*--------------------------------------------------------------------------*/
 /*-------------------------------- USING -----------------------------------*/
@@ -614,6 +618,36 @@ static void test_dmx( void )
 
   mcf.unregister_Solver( slv , true );
   std::remove( file.c_str() );
+  }
+
+ // a DMX file that cannot be opened makes compute() throw, which gives back
+ // the read_lock of the MCFBlock and the mutex of the Solver
+ for( const auto & gr : GRAPHS ) {
+  auto slv = Solver::new_Solver( name( "NetworkSimplex" , gr ) );
+  mcf.register_Solver( slv );
+  slv->set_par( slv->str_par_str2idx( "strDMXFile" ) ,
+		std::string( "no-such-directory/MCFLemonSolver_test.dmx" ) );
+  bool threw = false;
+  try {
+   slv->compute();
+   }
+  catch( const std::logic_error & ) {
+   threw = true;
+   }
+  check( threw , gr + ": no exception for a DMX file that cannot be opened" );
+  bool taken = false;
+  std::thread probe( [ & ]() {
+   taken = slv->try_lock();
+   if( taken )
+    slv->unlock();
+   } );
+  probe.join();
+  check( taken , gr + ": compute() that throws leaves the Solver locked" );
+  check( mcf.lock( & mcf ) , gr + ": compute() that throws leaves the "
+	 "MCFBlock read_locked" );
+  if( mcf.is_owned_by( & mcf ) )
+   mcf.unlock( & mcf );
+  mcf.unregister_Solver( slv , true );
   }
  }
 
