@@ -59,6 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `tools/install_ablemon.ps1` stops when `choco install` fails,
+  in place of going on without the package
+
 - `MCFLemonSolver::compute()` gives the read-lock of the `MCFBlock` and
   its own lock back also when processing the `Modification` or writing the
   DMX file throws, and `set_Block()` the read-lock also when filling up the
