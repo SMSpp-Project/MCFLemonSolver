@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the helpers of the toolchains of `tools/install_*.sh` (`.ps1`) read the
+  columns `license` and `users` of `packages.tsv`, the same as in the
+  installers of the other modules and in `INSTALL.sh` (`INSTALL.ps1`)
+
 - `tools/install_ablemon.sh` builds abLEMON in a shell of MSYS2 too (the
   toolchains `ucrt64` and `clang64` of the umbrella), with the compilers of
   the environment, as on Linux, in place of exiting with 3
